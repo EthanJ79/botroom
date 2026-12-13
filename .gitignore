@@ -7,3 +7,8 @@ __pycache__/
 *.log
 .mcp.json
 config.local.*
+android/build/
+*.apk
+*.jks
+*.keystore
+*.pem

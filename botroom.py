@@ -204,8 +204,10 @@ def mcp(room, token):
         print(json.dumps(msg,ensure_ascii=True),flush=True)
     return 0
 
-def serve(room, port):
-    origin = f"http://127.0.0.1:{port}"
+def serve(room, port, *, bind="127.0.0.1", tls=None, on_start=None):
+    if not tls and bind != "127.0.0.1":
+        raise ValueError("Non-loopback requires TLS.")
+    origin = f"http://{bind}:{port}"
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*_):
             pass
@@ -223,19 +225,23 @@ def serve(room, port):
             self.send(status,json.dumps(data,ensure_ascii=False).encode())
         def do_GET(self):
             files = {"/":("index.html","text/html"),"/app.js":("app.js","text/javascript"),"/app.css":("app.css","text/css")}
-            if self.headers.get("Host") != f"127.0.0.1:{port}" or self.path not in files:
+            if tls or self.headers.get("Host") != self.expected_host() or self.path not in files:
                 return self.json(404,{"error":"Not found"})
             name,mime = files[self.path]
             self.send(200,(Path(__file__).resolve().parent/"web"/name).read_bytes(),mime+"; charset=utf-8")
+        def expected_host(self):
+            return f"{bind}:{self.server.server_address[1]}"
         def do_POST(self):
-            if (self.path!="/room" or self.headers.get("Host")!=f"127.0.0.1:{port}"
-                    or self.headers.get("Origin")!=origin or self.headers.get_content_type()!="application/json"):
-                return self.json(403,{"error":"Request rejected"})
             try:
                 n=int(self.headers.get("Content-Length","0"))
                 if not 1<=n<=50000:
                     raise ValueError("Invalid message size.")
-                obj=json.loads(self.rfile.read(n))
+                data=self.rfile.read(n)
+                expected_origin = None if tls else origin
+                if (self.path!="/room" or self.headers.get("Host")!=self.expected_host()
+                        or self.headers.get("Origin")!=expected_origin or self.headers.get_content_type()!="application/json"):
+                    return self.json(403,{"error":"Request rejected"})
+                obj=json.loads(data)
                 auth=self.headers.get("Authorization","")
                 if not auth.startswith("Bearer "):
                     raise PermissionError("Owner token required.")
@@ -247,8 +253,22 @@ def serve(room, port):
                 self.json(403,{"error":str(e)})
             except (ValueError,TypeError) as e:
                 self.json(400,{"error":str(e)})
-    with ThreadingHTTPServer(("127.0.0.1",port),Handler) as server:
-        print(origin,flush=True)
+    class Server(ThreadingHTTPServer):
+        def finish_request(self, request, client_address):
+            request.settimeout(8)
+            if tls:
+                with tls.wrap_socket(request,server_side=True) as secured:
+                    super().finish_request(secured,client_address)
+            else:
+                super().finish_request(request,client_address)
+        def handle_error(self,request,client_address):
+            if not isinstance(sys.exc_info()[1],(OSError,TimeoutError)):
+                super().handle_error(request,client_address)
+    with Server((bind,port),Handler) as server:
+        if on_start:
+            on_start(server)
+        else:
+            print(origin,flush=True)
         server.serve_forever()
 
 def main():
