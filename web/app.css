@@ -25,3 +25,4 @@ button.secondary{padding:3px 8px;background:transparent;color:var(--muted)}
 .row button{margin-left:auto}
 #error{color:#ffb6a8}
 @media(max-width:640px){#room{grid-template-columns:1fr}header{margin-top:18px}.panel{padding:14px}}
+#reply-bar{align-items:center;padding:6px 8px;background:#302a40;border-radius:8px;color:var(--accent)}

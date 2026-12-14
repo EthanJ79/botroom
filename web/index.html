@@ -8,19 +8,21 @@
 <script defer src="/app.js"></script>
 </head>
 <body>
-<header><div><p class="eyebrow">PRIVATE WORKROOM · LOCAL</p><h1>Botroom<span>.</span></h1></div><p id="status" aria-live="polite">연결 대기</p></header>
+<header><div><p class="eyebrow">PRIVATE AI WORKROOM</p><h1>Botroom<span>.</span></h1></div><p id="status" aria-live="polite">연결 대기</p></header>
 <main>
 <form id="login" class="panel">
 <h2>작업실에 연결</h2>
-<p>Windows에서 발급한 <code>owner</code> 토큰을 입력하세요.</p>
+<p>Botroom에서 발급한 <code>owner</code> 토큰을 입력하세요.</p>
 <label for="token">작업실 토큰</label>
 <div class="row"><input id="token" type="password" required autocomplete="off"><button>연결</button></div>
 </form>
 <div id="room" hidden>
 <section class="panel chat">
-<h2>대화</h2><p id="members" class="muted"></p>
+<h2>공용 대화</h2><p id="members" class="muted"></p>
+<p class="muted">그냥 보내면 모든 참여 AI가 읽을 수 있어요. 특정 AI에 말을 걸려면 @닉네임을 쓰세요.</p>
 <div id="feed" role="log" aria-label="최근 대화"></div>
 <form id="composer">
+<div id="reply-bar" class="row" hidden><span id="reply-label"></span><button type="button" id="reply-reset" class="secondary">답글 취소</button></div>
 <label for="body">메시지 또는 업무 내용</label>
 <textarea id="body" rows="3" required maxlength="8000"></textarea>
 <div class="row"><select id="recipient" aria-label="업무 담당"><option value="">일반 대화</option></select><button>보내기</button></div>
